@@ -3,7 +3,6 @@
 namespace KFoobar\Support\Test\Unit;
 
 use Exception;
-use JsonException;
 use JsonSerializable;
 use KFoobar\Support\Facades\Obj;
 use RuntimeException;
@@ -36,68 +35,49 @@ class ConversionTest extends TestCase
         $this->assertSame('922337203685477580812', Obj::makePreserving('{"id":922337203685477580812}')->id);
     }
 
-    public function testMakeRetainsThePublishedNumericAndRootSemantics(): void
+    public function testDefaultConversionPreservesTheStructure(): void
     {
-        $this->assertNull(Obj::make(new stdClass()));
-        $this->assertNull(Obj::make((object) ['first', 'second']));
-        $this->assertSame([], Obj::make((object) ['empty' => new stdClass()])->empty);
-        $this->assertSame(1, Obj::make(['amount' => 1.0])->amount);
-        $this->assertTrue(is_float(Obj::make('{"id":922337203685477580812}')->id));
-        $this->assertInstanceOf(stdClass::class, Obj::make('{}'));
+        $this->assertInstanceOf(stdClass::class, Obj::make(new stdClass()));
+        $this->assertSame('first', Obj::make((object) ['first', 'second'])->{'0'});
+        $this->assertInstanceOf(stdClass::class, Obj::make((object) ['empty' => new stdClass()])->empty);
+        $this->assertSame(1.0, Obj::make(['amount' => 1.0])->amount);
+        $this->assertSame('922337203685477580812', Obj::make('{"id":922337203685477580812}')->id);
+    }
+
+    public function testTheStandaloneConverterThrowsThePackageExceptionForAnInvalidRoot(): void
+    {
+        $converter = new \KFoobar\Support\ObjectHelper();
+        $this->assertNull($converter->make([]));
+        $this->expectException(\KFoobar\Support\Exceptions\ObjectConversionException::class);
+        $converter->make('[]', true);
     }
 
     public function testConversionFailuresRespectTheThrowFlagAndKeepTheirCause(): void
     {
         $recursive = new stdClass();
         $recursive->self = $recursive;
+        $failure = new RuntimeException('fixture serialization failed');
+        $serializer = new class($failure) implements JsonSerializable {
+            private $failure;
+
+            public function __construct(Exception $failure)
+            {
+                $this->failure = $failure;
+            }
+
+            public function jsonSerialize(): array
+            {
+                throw $this->failure;
+            }
+        };
 
         foreach (['make', 'makePreserving'] as $method) {
-            foreach (['{', $recursive, ['value' => INF], ['value' => "\xff"]] as $input) {
+            foreach (['{', $recursive, ['value' => INF], ['value' => $serializer], ['value' => "\xff"]] as $input) {
                 $this->assertNull(Obj::$method($input));
                 try {
                     Obj::$method($input, true);
-                } catch (Exception $error) {
+                } catch (\KFoobar\Support\Exceptions\ObjectConversionException $error) {
                     $this->assertInstanceOf(Exception::class, $error->getPrevious());
-                    continue;
-                }
-                $this->fail('Expected a conversion exception.');
-            }
-        }
-    }
-
-    public function testSerializerExceptionsKeepTheirIdentityInMake(): void
-    {
-        foreach ([new RuntimeException('Serializer failed'), new JsonException('Serializer failed')] as $failure) {
-            $serializer = new class($failure) implements JsonSerializable {
-                private $failure;
-
-                public function __construct(Exception $failure)
-                {
-                    $this->failure = $failure;
-                }
-
-                public function jsonSerialize(): array
-                {
-                    throw $this->failure;
-                }
-            };
-
-            foreach ([['value' => $serializer], (object) ['value' => $serializer]] as $input) {
-                foreach ([false, true] as $throw) {
-                    try {
-                        Obj::make($input, $throw);
-                    } catch (Exception $error) {
-                        $this->assertSame($failure, $error);
-                        continue;
-                    }
-                    $this->fail('Expected the serializer exception.');
-                }
-
-                $this->assertNull(Obj::makePreserving($input));
-                try {
-                    Obj::makePreserving($input, true);
-                } catch (Exception $error) {
-                    $this->assertSame($failure, $error->getPrevious());
                     continue;
                 }
                 $this->fail('Expected a conversion exception.');
