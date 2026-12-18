@@ -27,7 +27,7 @@ class ObjClassTest extends TestCase
 
         $object = Obj::make($input);
 
-        $this->assertIsObject($object);
+        $this->assertInstanceOf(stdClass::class, $object);
     }
 
     public function testConvertFromJson(): void
@@ -42,7 +42,7 @@ class ObjClassTest extends TestCase
 
         $object = Obj::make(json_encode($input));
 
-        $this->assertIsObject($object);
+        $this->assertInstanceOf(stdClass::class, $object);
     }
 
     public function testConvertFromObject(): void
@@ -55,7 +55,7 @@ class ObjClassTest extends TestCase
 
         $object = Obj::make($input);
 
-        $this->assertIsObject($object);
+        $this->assertInstanceOf(stdClass::class, $object);
     }
 
     public function testConvertFromString(): void

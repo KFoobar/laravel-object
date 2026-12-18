@@ -1,44 +1,26 @@
 # Laravel Object Helper
 
-A convenient utility for Laravel 5.5 and above, designed to effortlessly transform arrays and JSON strings into object form.
+Convert a PHP array, a `stdClass` or a JSON object string to a detached `stdClass`. The package supports PHP 7.3+ and Laravel 5.5–10.
 
-## Getting Started
-
-### Installation
-
-Install the package through Composer:
-
-```bash
-composer require kfoobar/laravel-object
+```sh
+composer require kfoobar/laravel-object:^0.2
 ```
 
-This command adds the Laravel Object Helper to your project, making it ready for use.
-
-## Usage
-
-### Basic Conversion
-To convert an array or JSON string into an object, use:
+## Conversion
 
 ```php
-$object = Obj::make(['foo' => 'bar']);
+use KFoobar\Support\Facades\Obj;
+
+$product = Obj::makePreserving(['price' => 1.0, 'details' => new stdClass()]);
+$record = Obj::makePreserving('{"id":922337203685477580812}', true);
 ```
 
-This basic usage converts the provided input into an object, streamlining data handling within your Laravel application.
+`makePreserving()` retains empty and numerically keyed objects, nested lists, integers and floats. JSON integers outside the platform's integer range become decimal strings. The root must represent an object. An empty PHP array and a JSON list return `null`. An empty `stdClass` and `'{}'` produce empty objects. Nested values must be JSON-serializable.
 
-### Error Handling
+`Obj::make($data, $throw = false)` retains 0.2 conversion rules. For example, an integral PHP float can become an integer, an out-of-range JSON integer becomes a float, and a PHP object with sequential numeric properties can be interpreted as a list. Use `makePreserving()` when these distinctions matter.
 
-By default, the method returns `null` if the input cannot be converted into an object. For stricter error handling, pass `true` as the second argument. This triggers an exceptio
-
-```php
-$object = Obj::make($data, true);
-```
-
-This approach is beneficial in environments where fail-fast error handling is preferred, ensuring that conversion issues are immediately flagged and can be addressed.
-
-## Contributing
-
-Your contributions are highly appreciated! Whether it's through submitting bug reports, offering new features, or improving documentation, your help makes a difference.
+Both methods return `null` for invalid input. Pass `true` to throw an exception with any JSON error as its cause. If a nested serializer throws an exception, `make()` propagates it in both modes. `makePreserving()` returns `null` or chains that exception in throwing mode. Programming errors raised by a serializer propagate. Outside Laravel, use `new KFoobar\Support\ObjectHelper()` directly.
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE) for more information.
+[MIT](LICENSE)
