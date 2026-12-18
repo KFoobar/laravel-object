@@ -68,6 +68,10 @@ jobs:
               "constraint": "3.4.47 || 4.4.44",
               "on-audit": false
             },
+            "vlucas/phpdotenv": {
+              "constraint": "3.6.10 || 4.3.0",
+              "on-audit": false
+            },
             "zbateson/mail-mime-parser": {
               "constraint": "2.4.1",
               "on-audit": false
